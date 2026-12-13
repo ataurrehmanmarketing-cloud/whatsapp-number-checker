@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatsApp Number Checker</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0a1628 0%, #1a2744 50%, #0d2137 100%);
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 64px; height: 64px;
+      background: linear-gradient(135deg, #25d366, #128c7e);
+      border-radius: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 32px rgba(37, 211, 102, 0.3);
+    }
+    .logo svg { width: 36px; height: 36px; fill: #fff; }
+    .header h1 {
+      font-size: 28px; font-weight: 700; color: #fff; letter-spacing: -0.5px;
+    }
+    .header p { color: #8899aa; font-size: 15px; margin-top: 6px; }
+
+    /* Cards */
+    .card {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 20px;
+      transition: border-color 0.3s;
+    }
+    .card:hover { border-color: rgba(255,255,255,0.15); }
+
+    /* Status */
+    .status-row {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .status-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    }
+    .status-dot.ready {
+      background: #25d366;
+      box-shadow: 0 0 10px rgba(37,211,102,0.5);
+    }
+    .status-dot.wait {
+      background: #f59e0b;
+      box-shadow: 0 0 10px rgba(245,158,11,0.4);
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    .status-dot.error {
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239,68,68,0.4);
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
+    .status-text { font-size: 15px; font-weight: 500; }
+    .status-text.ready { color: #25d366; }
+    .status-text.wait { color: #f59e0b; }
+    .status-text.error { color: #ef4444; }
+
+    .provider-tag {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(37,211,102,0.1);
+      color: #25d366;
+      border: 1px solid rgba(37,211,102,0.2);
+    }
+    .provider-list {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #667788;
+      line-height: 1.8;
+    }
+    .provider-list code {
+      background: rgba(255,255,255,0.08);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      color: #aabbcc;
+    }
+
+    /* Input */
+    .card-label {
+      font-size: 13px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.8px; color: #667788; margin-bottom: 10px;
+    }
+    textarea {
+      width: 100%; min-height: 160px; padding: 14px 16px;
+      font-size: 14px; font-family: 'Inter', monospace;
+      background: rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px; color: #e2e8f0; resize: vertical;
+      outline: none; transition: border-color 0.3s; line-height: 1.6;
+    }
+    textarea::placeholder { color: #4a5568; }
+    textarea:focus {
+      border-color: #25d366;
+      box-shadow: 0 0 0 3px rgba(37,211,102,0.1);
+    }
+
+    .input-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-top: 14px; flex-wrap: wrap; gap: 10px;
+    }
+    .count-hint { font-size: 13px; color: #556677; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, #25d366, #128c7e);
+      color: #fff; border: none; padding: 12px 28px;
+      font-size: 15px; font-weight: 600; border-radius: 12px;
+      cursor: pointer; transition: all 0.3s;
+      box-shadow: 0 4px 16px rgba(37,211,102,0.3);
+    }
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px rgba(37,211,102,0.4);
+    }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+    .btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+    .btn-stop {
+      background: linear-gradient(135deg, #ef4444, #b91c1c);
+      box-shadow: 0 4px 16px rgba(239,68,68,0.3);
+    }
+    .btn-stop:hover:not(:disabled) {
+      box-shadow: 0 6px 24px rgba(239,68,68,0.4);
+    }
+
+    /* Progress */
+    .progress-wrap { display: none; margin-top: 14px; }
+    .progress-wrap.active { display: block; }
+    .progress-label { font-size: 13px; color: #8899aa; margin-bottom: 6px; }
+    .progress-bar {
+      width: 100%; height: 6px; background: rgba(255,255,255,0.08);
+      border-radius: 3px; overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; background: linear-gradient(90deg, #25d366, #128c7e);
+      border-radius: 3px; transition: width 0.4s ease; width: 0%;
+    }
+
+    /* Results */
+    .results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+    }
+    .results-title { font-size: 16px; font-weight: 600; color: #fff; }
+    .stats { display: flex; gap: 12px; flex-wrap: wrap; }
+    .stat-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 13px; font-weight: 600;
+    }
+    .stat-badge.yes {
+      background: rgba(37,211,102,0.12); color: #25d366;
+      border: 1px solid rgba(37,211,102,0.2);
+    }
+    .stat-badge.no {
+      background: rgba(239,68,68,0.12); color: #ef4444;
+      border: 1px solid rgba(239,68,68,0.2);
+    }
+
+    .action-row {
+      display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .small-btn {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #8899aa; padding: 6px 14px;
+      font-size: 12px; font-weight: 500; border-radius: 8px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .small-btn:hover { background: rgba(255,255,255,0.1); color: #ccc; }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead { background: rgba(0,0,0,0.2); }
+    th {
+      text-align: left; padding: 12px 16px;
+      font-size: 12px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.6px; color: #667788;
+    }
+    td { padding: 12px 16px; border-top: 1px solid rgba(255,255,255,0.04); }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 6px;
+      font-size: 12px; font-weight: 600;
+    }
+    .badge.yes { background: rgba(37,211,102,0.15); color: #25d366; }
+    .badge.no { background: rgba(239,68,68,0.15); color: #ef4444; }
+    .badge.pending { background: rgba(245,158,11,0.15); color: #f59e0b; }
+    .badge-dot {
+      width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.3s ease; }
+
+    .footer {
+      text-align: center; margin-top: 40px;
+      font-size: 12px; color: #445566;
+    }
+    @keyframes spin { from { transform: rotate(0) } to { transform: rotate(360deg) } }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <div class="header">
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+      </div>
+      <h1>WhatsApp Number Checker</h1>
+      <p>Paste numbers and instantly check which ones are on WhatsApp</p>
+    </div>
+
+    <!-- Status Card -->
+    <div class="card" id="statusCard">
+      <div class="status-row">
+        <div id="statusDot" class="status-dot wait"></div>
+        <span id="statusText" class="status-text wait">Connecting...</span>
+      </div>
+      <div id="providerInfo"></div>
+    </div>
+
+    <!-- Input Card -->
+    <div class="card">
+      <div class="card-label">Phone Numbers</div>
+      <textarea id="numbers" placeholder="Paste numbers here, one per line, with country code&#10;&#10;Example:&#10;923001234567&#10;14155550100&#10;447911123456"></textarea>
+      <div class="input-footer">
+        <span id="lineCount" class="count-hint">0 numbers</span>
+        <div style="display:flex;gap:8px;">
+          <button id="stopBtn" class="btn btn-stop" style="display:none;">
+            <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor"/></svg>
+            Stop
+          </button>
+          <button id="checkBtn" class="btn" disabled>
+            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            Check Numbers
+          </button>
+        </div>
+      </div>
+      <div id="progressWrap" class="progress-wrap">
+        <div class="progress-label" id="progressLabel">Checking 0 / 0...</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+
+    <!-- Results Card -->
+    <div class="card" id="resultCard" style="display:none;">
+      <div class="results-header">
+        <span class="results-title">Results</span>
+        <div class="stats">
+          <span class="stat-badge yes"><span class="badge-dot"></span> <span id="countYes">0</span> On WhatsApp</span>
+          <span class="stat-badge no"><span class="badge-dot"></span> <span id="countNo">0</span> Not Found</span>
+        </div>
+      </div>
+      <div class="action-row">
+        <button class="small-btn" id="copyYes">Copy WhatsApp numbers</button>
+        <button class="small-btn" id="copyNo">Copy non-WhatsApp</button>
+        <button class="small-btn" id="exportCsv">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Number</th><th>Status</th></tr></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer">
+      Keep batches under 100 numbers at a time for best results.
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const statusDot = $('statusDot');
+    const statusText = $('statusText');
+    const providerInfo = $('providerInfo');
+    const checkBtn = $('checkBtn');
+    const stopBtn = $('stopBtn');
+    const resultCard = $('resultCard');
+    const resultBody = $('resultBody');
+    const numbersInput = $('numbers');
+    const lineCount = $('lineCount');
+    const progressWrap = $('progressWrap');
+    const progressLabel = $('progressLabel');
+    const progressFill = $('progressFill');
+
+    let allResults = [];
+    let checking = false;
+    let cancelled = false;
+    let systemReady = false;
+
+    // ---- Live line counter ----
+    numbersInput.addEventListener('input', () => {
+      const lines = numbersInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+      lineCount.textContent = lines.length + ' number' + (lines.length !== 1 ? 's' : '');
+    });
+
+    // ---- Poll status ----
+    async function pollStatus() {
+      try {
+        const r = await fetch('/status');
+        const data = await r.json();
+        if (data.ready) {
+          statusText.textContent = `Ready - connected via ${data.provider}`;
+          statusText.className = 'status-text ready';
+          statusDot.className = 'status-dot ready';
+          providerInfo.innerHTML = `<span class="provider-tag">API: ${data.provider}</span>`;
+          systemReady = true;
+          if (!checking) checkBtn.disabled = false;
+        } else {
+          statusText.textContent = 'No API provider configured';
+          statusText.className = 'status-text error';
+          statusDot.className = 'status-dot error';
+          systemReady = false;
+          checkBtn.disabled = true;
+
+          let html = '<div class="provider-list">';
+          html += '<strong style="color:#ccc;">Setup required:</strong> Create a <code>.env</code> file with any one provider\'s credentials:<br><br>';
+          if (data.providers) {
+            for (const p of data.providers) {
+              const icon = p.configured ? '&#10003;' : '&#10007;';
+              const color = p.configured ? '#25d366' : '#ef4444';
+              html += `<span style="color:${color}">${icon}</span> <strong style="color:#ccc">${p.name}</strong> &mdash; <span style="color:#8899aa">${p.site}</span><br>`;
+            }
+          }
+          html += '<br>See <code>.env.example</code> for details.</div>';
+          providerInfo.innerHTML = html;
+        }
+      } catch (e) {
+        statusText.textContent = 'Cannot reach the server';
+        statusText.className = 'status-text error';
+        statusDot.className = 'status-dot error';
+      }
+    }
+    setInterval(pollStatus, 3000);
+    pollStatus();
+
+    // ---- Check numbers one by one (real-time) ----
+    checkBtn.addEventListener('click', async () => {
+      const numbers = numbersInput.value.split('\n').map(s => s.trim()).filter(Boolean);
+      if (numbers.length === 0 || !systemReady) return;
+
+      checking = true;
+      cancelled = false;
+      allResults = [];
+      resultBody.innerHTML = '';
+      resultCard.style.display = 'block';
+      $('countYes').textContent = '0';
+      $('countNo').textContent = '0';
+
+      checkBtn.style.display = 'none';
+      stopBtn.style.display = 'inline-flex';
+      numbersInput.disabled = true;
+      progressWrap.classList.add('active');
+      progressFill.style.width = '0%';
+
+      let yes = 0, no = 0;
+      const DELAY = 1500;
+
+      for (let i = 0; i < numbers.length; i++) {
+        if (cancelled) break;
+
+        progressLabel.textContent = `Checking ${i + 1} of ${numbers.length}...`;
+        progressFill.style.width = Math.round(((i + 1) / numbers.length) * 100) + '%';
+
+        // Add a "checking..." placeholder row
+        const placeholderTr = document.createElement('tr');
+        placeholderTr.className = 'fade-in';
+        placeholderTr.innerHTML = `<td style="color:#556677">${i + 1}</td><td>${numbers[i]}</td><td><span class="badge pending"><span class="badge-dot"></span> Checking...</span></td>`;
+        resultBody.appendChild(placeholderTr);
+        placeholderTr.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+        try {
+          const resp = await fetch('/check-single', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ number: numbers[i] }),
+          });
+          const result = await resp.json();
+          allResults.push(result);
+
+          if (result.hasWhatsApp) yes++; else no++;
+
+          const badge = result.hasWhatsApp
+            ? '<span class="badge yes"><span class="badge-dot"></span> On WhatsApp</span>'
+            : `<span class="badge no"><span class="badge-dot"></span> Not found${result.note ? ' (' + result.note + ')' : ''}</span>`;
+          placeholderTr.innerHTML = `<td style="color:#556677">${i + 1}</td><td>${result.input}</td><td>${badge}</td>`;
+          placeholderTr.className = 'fade-in';
+
+          $('countYes').textContent = yes;
+          $('countNo').textContent = no;
+        } catch (e) {
+          allResults.push({ input: numbers[i], number: '', hasWhatsApp: false, note: 'error' });
+          no++;
+          placeholderTr.innerHTML = `<td style="color:#556677">${i + 1}</td><td>${numbers[i]}</td><td><span class="badge no"><span class="badge-dot"></span> Error</span></td>`;
+          $('countNo').textContent = no;
+        }
+
+        // Delay between checks
+        if (i < numbers.length - 1 && !cancelled) {
+          await new Promise(r => setTimeout(r, DELAY));
+        }
+      }
+
+      // Done
+      progressLabel.textContent = cancelled
+        ? `Stopped at ${allResults.length} of ${numbers.length}`
+        : `Done - checked ${numbers.length} numbers`;
+      progressFill.style.width = '100%';
+
+      checking = false;
+      checkBtn.style.display = 'inline-flex';
+      stopBtn.style.display = 'none';
+      checkBtn.disabled = false;
+      numbersInput.disabled = false;
+      setTimeout(() => progressWrap.classList.remove('active'), 2000);
+    });
+
+    // Stop button
+    stopBtn.addEventListener('click', () => { cancelled = true; });
+
+    // ---- Copy buttons ----
+    $('copyYes').addEventListener('click', () => {
+      const nums = allResults.filter(r => r.hasWhatsApp).map(r => r.input).join('\n');
+      navigator.clipboard.writeText(nums);
+      $('copyYes').textContent = 'Copied!';
+      setTimeout(() => $('copyYes').textContent = 'Copy WhatsApp numbers', 1500);
+    });
+    $('copyNo').addEventListener('click', () => {
+      const nums = allResults.filter(r => !r.hasWhatsApp).map(r => r.input).join('\n');
+      navigator.clipboard.writeText(nums);
+      $('copyNo').textContent = 'Copied!';
+      setTimeout(() => $('copyNo').textContent = 'Copy non-WhatsApp', 1500);
+    });
+
+    // ---- Export CSV ----
+    $('exportCsv').addEventListener('click', () => {
+      let csv = 'Number,HasWhatsApp,Note\n';
+      for (const r of allResults) {
+        csv += `${r.input},${r.hasWhatsApp ? 'Yes' : 'No'},${r.note || ''}\n`;
+      }
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'whatsapp-check-results.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>

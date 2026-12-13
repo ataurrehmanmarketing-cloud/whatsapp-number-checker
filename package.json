@@ -1,0 +1,16 @@
+{
+  "name": "whatsapp-number-checker",
+  "version": "2.0.0",
+  "description": "Check whether phone numbers are registered on WhatsApp - API based, no QR scan needed",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}
